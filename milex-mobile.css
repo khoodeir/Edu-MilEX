@@ -1,0 +1,106 @@
+/* MilEX — تحسينات الموبايل الموحّدة (بتتحمّل آخر ملف عشان تغلب ستايل الصفحات)
+   الفكرة: مفيش تغيير على الديسكتوب — كل التعديلات جوه media queries الشاشات الصغيرة. */
+
+/* ===== أساسيات تنفع كل الأجهزة ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{overflow-x:hidden;overscroll-behavior-y:none;
+  padding-left:max(var(--mx-pl,0px),env(safe-area-inset-left));
+  padding-right:max(var(--mx-pr,0px),env(safe-area-inset-right))}
+img,video,canvas,svg{max-width:100%}
+button,a,select,summary,[role="button"],label{touch-action:manipulation}
+table{max-width:100%}
+.mx-table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+
+/* ===== موبايل وتابلت صغير ===== */
+@media (max-width:768px){
+  body{padding-top:max(14px,env(safe-area-inset-top))!important;
+       padding-bottom:max(40px,calc(env(safe-area-inset-bottom) + 96px))!important}
+
+  /* حقول الإدخال: 16px عشان iOS ميعملش zoom أول ما تضغط، وارتفاع مريح للمس */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]),
+  select,textarea{font-size:16px!important;min-height:44px;max-width:100%}
+  textarea{min-height:88px}
+
+  /* أزرار وروابط: مساحة لمس 44px */
+  button,.btn,.icon-btn,.pill,.back-btn,.tab,[role="button"],
+  .topbar a,.topbar-actions a,.topbar-actions button{min-height:44px}
+  .btn.sm,.btn-sm,.pill{min-height:40px;padding-top:8px;padding-bottom:8px}
+  .icon-btn{min-width:44px}
+  input[type=checkbox],input[type=radio]{width:22px;height:22px}
+
+  /* الهيدر: يلفّ وينزل تحت بعضه بدل ما يتخنق */
+  .topbar{flex-wrap:wrap!important;gap:10px!important}
+  .topbar .brand{flex:1 1 100%;min-width:0;gap:10px}
+  .topbar-actions{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start}
+  .brand-mark{height:44px!important}
+  .brand h1,.topbar h1{font-size:20px!important;line-height:1.3;overflow-wrap:anywhere}
+  .brand p,.topbar p{font-size:12.5px!important}
+
+  /* الكروت والبانلز */
+  .wrap,.container,.page{padding-left:0!important;padding-right:0!important}
+  .panel,.card{padding:14px!important;border-radius:14px!important}
+
+  /* الجداول: سكرول أفقي جوه الكارت بدل ما الصفحة كلها تتحرك */
+  table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap}
+  table.t,table.no-scroll{display:table;white-space:normal}
+
+  /* الجرافات والصور */
+  canvas{max-width:100%!important;height:auto!important}
+
+  /* المودالز: بتتفتح كـ bottom sheet وبتحترم الـ safe area */
+  .overlay,.modal-overlay,.modal-backdrop{padding:0!important;align-items:flex-end!important}
+  .modal,.modal-box,.modal-card{width:100%!important;max-width:100%!important;
+    border-radius:18px 18px 0 0!important;max-height:92vh;max-height:92dvh;overflow-y:auto;
+    padding-bottom:max(20px,env(safe-area-inset-bottom))!important}
+  .actions{flex-direction:column-reverse}
+  .actions .btn,.actions button{width:100%}
+
+  /* توست فوق شريط الجهاز */
+  .toast{bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px))!important;width:calc(100% - 32px);max-width:none}
+
+  /* مساحة تحت المحتوى عشان نور (الشات) متغطّيش آخر زرار */
+  .nr-dock{bottom:max(14px,calc(env(safe-area-inset-bottom) + 6px))!important}
+  .nr-fab{width:60px!important;height:60px!important}
+
+  /* أي عنصر نصه طويل ميكسرش العرض */
+  h1,h2,h3,p,td,th,label,a,span{overflow-wrap:anywhere}
+}
+
+/* ===== موبايل صغير جداً (320–380) ===== */
+@media (max-width:380px){
+  body{padding-left:10px!important;padding-right:10px!important}
+  .brand h1,.topbar h1{font-size:18px!important}
+  .kpis{grid-template-columns:1fr 1fr!important}
+  .kpi b{font-size:19px}
+}
+
+/* ===== وضع أفقي على الموبايل (ارتفاع قليل) ===== */
+@media (max-height:480px) and (orientation:landscape){
+  .overlay,.modal-overlay{align-items:center!important}
+  .modal,.modal-box{border-radius:16px!important;max-height:96vh}
+  .nr-fab{width:48px!important;height:48px!important}
+}
+
+/* ===== شاشات اللمس: شيل تأثيرات hover اللزقة ===== */
+@media (hover:none){
+  .btn:hover,.card:hover,.pill:hover{transform:none!important}
+}
+
+/* ===== إصلاحات صفحات بعينها ===== */
+@media (max-width:768px){
+  /* فلاتر سجل العمليات / الإيصالات: كل حقل ياخد العرض كله */
+  label select,label input{width:100%}
+  .filters,.filter-row,.toolbar,.controls{display:flex;flex-wrap:wrap;gap:10px}
+  .filters>*,.filter-row>*,.toolbar>*{flex:1 1 100%;min-width:0}
+  .row>select,.row>input:not([type=checkbox]):not([type=radio]){flex:1 1 100%;min-width:0;width:100%}
+  .grow{flex:1 1 100%!important;min-width:100%!important}
+
+  /* القائمة العلوية في milex.html */
+  .nav a,.nav-links a,header nav a{display:inline-flex;align-items:center;min-height:44px;padding-left:10px;padding-right:10px}
+  .app-footer a,.footer-note a{display:inline-block;padding:10px 6px}
+}
+@media (max-width:768px){
+  select[style*="width:auto"],input[style*="width:auto"]{width:100%!important;min-width:0!important}
+}
+
+@media (max-width:520px){.grid2{grid-template-columns:1fr!important}}
