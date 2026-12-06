@@ -1,4 +1,3 @@
-
 (function(){
   var JSZIP_URL = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';
   var COMMON = ['milex-common.js','milex-theme.css','milex-motion.js','logo.png','logo-dark.png','icon-192.png','icon-512.png','apple-touch-icon.png'];
@@ -57,6 +56,9 @@
   function bootTeacher(issued, site){
     return '<script>(async function(){document.documentElement.classList.add("milex-bundle");' + gateJs(issued, 'teacher', site) +
       'var bad=await milexGate();if(bad){milexBlock(bad);return;}' +
+      // لازم جلسة Supabase حقيقية (البيانات محمية على السيرفر) — لو مفيش، بيطلب إيميل وباسورد المدرس مرة واحدة
+      'var ok=false;try{var s=await supa.auth.getSession();ok=!!(s.data&&s.data.session);}catch(e){}' +
+      'if(!ok){document.documentElement.classList.remove("milex-bundle");openTeacherOverlay();return;}' +
       'try{var v=JSON.stringify({exp:Date.now()+4*60*60*1000});sessionStorage.setItem("milexTeacherSession",v);localStorage.removeItem("milexTeacherSession");}catch(e){}' +
       'showHub();})();<\/script>\n';
   }
@@ -90,7 +92,7 @@
       zip.file(f, /\.(png)$/.test(f) ? await getBlob(f) : await getText(f));
     }
     zip.file('README.txt', (role === 'teacher' ?
-      'MilEX - Teacher copy\nOpen index.html - it enters the teacher page directly (no password).\n' :
+      'MilEX - Teacher copy\nOpen index.html - sign in once with the teacher email and password, then it remembers you on this device.\n' :
       'MilEX - Assistant copy\nOpen index.html - it signs in automatically.\n') +
       'Renews itself each time it is opened online; expires after ' + COPY_DAYS + ' days unused (press Update), and the teacher can cancel every copy from the site. Needs internet (the data lives online).\n' +
       'Keep this folder private: anyone who has it can enter.\n' +
