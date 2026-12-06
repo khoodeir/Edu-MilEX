@@ -74,3 +74,61 @@
     else{ location.href = fallback; }
   };
 })();
+
+/* MilEX — جلب كل الصفوف مهما كان عددها
+   Supabase بيرجّع 1000 صف بالكتير في الطلب الواحد، فلما عدد الطلاب أو الدرجات يعدّي 1000
+   القوايم كانت هتتقطع من غير ما حد ياخد باله. هنا أي طلب قراءة لجدول (من غير limit/range)
+   بيتجاب على صفحات ويتجمع تلقائي — من غير ما نغيّر أي كود في الصفحات. */
+(function(){
+  if(window.__mxPager || !window.fetch) return;
+  window.__mxPager = true;
+  var PAGE = 1000, MAX_PAGES = 200;
+  var _fetch = window.fetch.bind(window);
+
+  function hdrGet(h, k){
+    if(!h) return null;
+    if(typeof Headers !== 'undefined' && h instanceof Headers) return h.get(k);
+    if(Array.isArray(h)){ for(var i=0;i<h.length;i++) if(String(h[i][0]).toLowerCase()===k) return h[i][1]; return null; }
+    for(var key in h) if(key.toLowerCase()===k) return h[key];
+    return null;
+  }
+  function eligible(url, opts){
+    if(typeof url !== 'string' || url.indexOf('/rest/v1/') < 0 || url.indexOf('/rest/v1/rpc/') >= 0) return false;
+    var m = String((opts && opts.method) || 'GET').toUpperCase();
+    if(m !== 'GET') return false;
+    var q = url.split('?')[1] || '';
+    if(/(^|&)(limit|offset)=/.test(q)) return false;
+    var h = opts && opts.headers;
+    if(hdrGet(h,'range')) return false;
+    if(/vnd\.pgrst\.object/.test(hdrGet(h,'accept') || '')) return false;
+    return true;
+  }
+  function withRange(opts, a, b){
+    var o = Object.assign({}, opts || {});
+    var h = new Headers((opts && opts.headers) || {});
+    h.set('Range-Unit', 'items'); h.set('Range', a + '-' + b);
+    o.headers = h; return o;
+  }
+
+  window.fetch = async function(input, opts){
+    var url = typeof input === 'string' ? input : (input && input.url);
+    if(typeof input !== 'string' || !eligible(url, opts)) return _fetch(input, opts);
+    var first = await _fetch(input, withRange(opts, 0, PAGE - 1));
+    if(!first.ok) return first;
+    var rows;
+    try{ rows = await first.clone().json(); }catch(e){ return first; }
+    if(!Array.isArray(rows) || rows.length < PAGE) return first;
+    for(var p = 1; p < MAX_PAGES; p++){
+      var r = await _fetch(input, withRange(opts, p * PAGE, (p + 1) * PAGE - 1));
+      if(!r.ok) break;
+      var more; try{ more = await r.json(); }catch(e){ break; }
+      if(!Array.isArray(more) || !more.length) break;
+      rows = rows.concat(more);
+      if(more.length < PAGE) break;
+    }
+    var headers = new Headers(first.headers);
+    var cr = headers.get('content-range');
+    if(cr){ var tot = cr.split('/')[1] || '*'; headers.set('content-range', '0-' + (rows.length - 1) + '/' + tot); }
+    return new Response(JSON.stringify(rows), { status: 200, statusText: 'OK', headers: headers });
+  };
+})();

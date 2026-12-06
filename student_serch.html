@@ -256,6 +256,14 @@
     font-size:9.5px; font-weight:700; color:var(--gold-2); background:rgba(6,31,85,0.12);
     padding:2px 7px; border-radius:999px;
   }
+  .notes-btn{ background:rgba(201,138,43,.14)!important; color:#A86A12!important; font-weight:700; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+  [data-theme="dark"] .notes-btn, body.dark .notes-btn{ color:#E8B45C!important; }
+  .note-dot{ display:inline-block; margin-inline-start:6px; font-size:13px; cursor:pointer; }
+  .snote{ border:1px solid var(--line); border-inline-start:4px solid #C98A2B; border-radius:10px; padding:10px 12px; margin-bottom:8px; background:var(--card); }
+  .snote.k-level{ border-inline-start-color:var(--gold); } .snote.k-note{ border-inline-start-color:var(--muted); }
+  .snote .smeta{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .snote .stag{ background:var(--gold-soft); color:var(--gold-2); border-radius:999px; padding:2px 9px; font-weight:700; }
+  .snote p{ margin:0; white-space:pre-wrap; line-height:1.7; overflow-wrap:anywhere; }
   .trend-btn{
     border:none; background:rgba(6,31,85,0.09); color:var(--gold-2); cursor:pointer;
     font-family:'Inter',sans-serif; font-weight:700; font-size:13px; padding:6px 11px; border-radius:8px;
@@ -405,6 +413,7 @@
               <th id="thPayment">الدفع</th>
               <th id="thLast">آخر حضور</th>
               <th id="thMonths">الشهور المدفوعة</th>
+              <th id="thNotes" style="display:none">الملاحظات</th>
               <th id="thExams">الامتحانات</th>
               <th id="thQr">عرض QR</th>
             </tr>
@@ -471,6 +480,16 @@
       <button class="modal-close" onclick="closeStudentPaidMonthsModal()">×</button>
     </div>
     <div id="studentPaidMonthsBody"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="studentNotesModalOverlay" onclick="if(event.target===this) closeStudentNotesModal()">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div class="section-title" id="studentNotesTitle" style="margin-bottom:0;"></div>
+      <button class="modal-close" onclick="closeStudentNotesModal()">×</button>
+    </div>
+    <div id="studentNotesBody"></div>
   </div>
 </div>
 
@@ -551,7 +570,7 @@
       resultCount: (n) => `${n} student${n === 1 ? "" : "s"} found`,
       noResults: "No matching results",
       thName: "Name", thGrade: "Grade", thCity: "City", thGroupName: "Group", thPresent: "Present", thAbsent: "Absent", thRate: "Attendance Rate",
-      thStudentPhone: "Student Phone", thParentPhone: "Parent Phone", thPayment: "Payment", thLast: "Last Attendance", thMonths: "Paid Months",
+      thStudentPhone: "Student Phone", thParentPhone: "Parent Phone", thPayment: "Payment", thLast: "Last Attendance", thMonths: "Paid Months", thNotes: "Notes", notesBtn: (n) => `📝 ${n}`, notesTitleSuffix: " — Notes", addNote: "Add / manage notes", noteKinds: { behavior: "Behavior", level: "Academic level", note: "Note" },
       paid: "Paid", unpaid: "Unpaid",
       thExams: "\u00A0Exams",
       thQr: "QR",
@@ -595,7 +614,7 @@
       resultCount: (n) => `تم العثور على ${n} طالب`,
       noResults: "لا توجد نتائج مطابقة",
       thName: "الاسم", thGrade: "الصف", thCity: "المدينة", thGroupName: "المجموعة", thPresent: "حضور", thAbsent: "غياب", thRate: "نسبة الحضور",
-      thStudentPhone: "هاتف الطالب", thParentPhone: "هاتف ولي الأمر", thPayment: "الدفع", thLast: "آخر حضور", thMonths: "الشهور المدفوعة",
+      thStudentPhone: "هاتف الطالب", thParentPhone: "هاتف ولي الأمر", thPayment: "الدفع", thLast: "آخر حضور", thMonths: "الشهور المدفوعة", thNotes: "الملاحظات", notesBtn: (n) => `📝 ${n} ملاحظة`, notesTitleSuffix: " — الملاحظات", addNote: "إضافة / إدارة الملاحظات", noteKinds: { behavior: "سلوك", level: "مستوى دراسي", note: "ملاحظة" },
       thExams: "الامتحانات", thQr: "QR",
       paid: "مدفوع", unpaid: "غير مدفوع",
       footer: "يتم قراءة البيانات مباشرة في وضع القراءة فقط",
@@ -700,6 +719,7 @@
     document.getElementById("thPayment").textContent = tr.thPayment;
     document.getElementById("thLast").textContent = tr.thLast;
     document.getElementById("thMonths").textContent = tr.thMonths;
+    document.getElementById("thNotes").textContent = tr.thNotes;
     document.getElementById("thExams").textContent = tr.thExams;
     document.getElementById("thQr").textContent = tr.thQr;
     document.getElementById("footerNoteText").textContent = tr.footer;
@@ -785,14 +805,18 @@
       if (allCodes.length > 0) {
         try {
 
-          const { data: historyData, error: historyErr } = await supa
+          // على دفعات: آلاف الأكواد في طلب واحد بتعدّي حد طول الرابط وتفشل
+          const CHUNK = 150, chunks = [];
+          for (let i = 0; i < allCodes.length; i += CHUNK) chunks.push(allCodes.slice(i, i + CHUNK));
+          const parts = await Promise.all(chunks.map(c => supa
             .from(PAYMENT_HISTORY_SCHEMA.table)
             .select("*")
-            .in(PAYMENT_HISTORY_SCHEMA.col.studentCode, allCodes)
+            .in(PAYMENT_HISTORY_SCHEMA.col.studentCode, c)
             .order(PAYMENT_HISTORY_SCHEMA.col.year, { ascending: false })
-            .order(PAYMENT_HISTORY_SCHEMA.col.month, { ascending: false });
-
-          if (historyErr) throw historyErr;
+            .order(PAYMENT_HISTORY_SCHEMA.col.month, { ascending: false })));
+          const failed = parts.find(r => r.error);
+          if (failed) throw failed.error;
+          const historyData = parts.flatMap(r => r.data || []);
 
           const historyByCode = {};
           (historyData || []).forEach(h => {
@@ -810,6 +834,23 @@
 
           students.forEach(s => { if(!s.paidMonths) s.paidMonths = []; });
         }
+      }
+
+      // ملاحظات المدرس (بتظهر للمدرس بس — محمية في قاعدة البيانات كمان)
+      notesByCode = {};
+      canSeeNotes = !!(window.MILEX && MILEX.can && MILEX.can('notes'));
+      document.getElementById("thNotes").style.display = canSeeNotes ? "" : "none";
+      if (canSeeNotes) {
+        try {
+          const { data: notesData, error: notesErr } = await supa
+            .from("student_notes").select("qr_code,kind,body,created_at")
+            .order("created_at", { ascending: false });
+          if (notesErr) throw notesErr;
+          (notesData || []).forEach(n => {
+            const code = String(n.qr_code || "").trim();
+            (notesByCode[code] = notesByCode[code] || []).push(n);
+          });
+        } catch (nErr) { console.warn("student_notes fetch failed", nErr); }
       }
 
       document.getElementById("searchInput").value = "";
@@ -881,7 +922,7 @@
 
     const body = document.getElementById("resultsBody");
     if(!rows.length){
-      body.innerHTML = `<tr><td colspan="13" style="text-align:center; color:var(--muted); padding:24px;">${tr.noResults}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="15" style="text-align:center; color:var(--muted); padding:24px;">${tr.noResults}</td></tr>`;
       return;
     }
 
@@ -893,7 +934,7 @@
       const safeQrUrl = (s.qrUrl || "").replace(/'/g, "\\'");
       return `
         <tr>
-          <td style="font-weight:600;">${s.name || tr.dash}</td>
+          <td style="font-weight:600;">${s.name || tr.dash}${canSeeNotes && (notesByCode[String(s.qrCode||'').trim()] || []).length ? `<span class="note-dot" title="${tr.thNotes}" onclick="showStudentNotes('${String(s.qrCode||'').replace(/'/g, "\\'")}','${safeName}','${s.grade}')">📝</span>` : ""}</td>
           <td><span class="grade-chip">${gradeLabel(s.grade)}</span></td>
           <td>${s.city || tr.dash}</td>
           <td>${s.groupName || tr.dash}</td>
@@ -913,6 +954,9 @@
               </button>
             ` : tr.dash}
           </td>
+          ${canSeeNotes ? `<td>${(notesByCode[String(s.qrCode||'').trim()] || []).length
+              ? `<button class="trend-btn notes-btn" onclick="showStudentNotes('${String(s.qrCode||'').replace(/'/g, "\\'")}','${safeName}','${s.grade}')">${tr.notesBtn(notesByCode[String(s.qrCode||'').trim()].length)}</button>`
+              : `<a class="trend-btn" style="text-decoration:none;display:inline-flex;opacity:.55" href="student_notes.html?grade=${encodeURIComponent(s.grade)}&qr=${encodeURIComponent(s.qrCode||'')}" title="${tr.addNote}">＋</a>`}</td>` : ""}
           <td style="display:flex; gap:6px;">
             <button class="trend-btn" onclick="showStudentTrend('${s.qrCode}','${s.grade}','${safeName}')" title="${tr.thExams}">📈</button>
             <button class="trend-btn" onclick="showStudentGrades('${s.qrCode}','${s.grade}','${safeName}')" title="${tr.thExams}">📋</button>
@@ -1169,6 +1213,20 @@
         <a class="scanner-btn" href="${qrUrl}" target="_blank" rel="noopener">${tr.openFullSize}</a>
       </div>`;
   }
+
+  let notesByCode = {}, canSeeNotes = false;
+  function showStudentNotes(qrCode, name, grade){
+    const tr = t();
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const list = notesByCode[String(qrCode || "").trim()] || [];
+    document.getElementById("studentNotesTitle").textContent = `${name || tr.student}${tr.notesTitleSuffix}`;
+    const fmt = d => { try{ return new Date(d).toLocaleString(currentLang === "ar" ? "ar-EG" : "en-GB", { day:"numeric", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" }); }catch(e){ return ""; } };
+    document.getElementById("studentNotesBody").innerHTML = list.map(n => `
+      <div class="snote k-${esc(n.kind)}"><div class="smeta"><span class="stag">${esc((tr.noteKinds || {})[n.kind] || n.kind)}</span><span>${esc(fmt(n.created_at))}</span></div><p>${esc(n.body)}</p></div>`).join("")
+      + `<a class="scanner-btn" style="display:flex;justify-content:center;margin-top:12px;text-decoration:none" href="student_notes.html?grade=${encodeURIComponent(grade || "")}&qr=${encodeURIComponent(qrCode || "")}">📝 ${tr.addNote}</a>`;
+    document.getElementById("studentNotesModalOverlay").classList.add("show");
+  }
+  function closeStudentNotesModal(){ document.getElementById("studentNotesModalOverlay").classList.remove("show"); }
 
   function closeStudentQrModal(){
     document.getElementById("studentQrModalOverlay").classList.remove("show");
