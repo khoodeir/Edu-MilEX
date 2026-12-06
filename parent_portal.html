@@ -601,22 +601,15 @@
     setState("loading");
 
     try{
-      const col = SCHEMA.col;
-      const matches = [];
-
-      for(const grade of GRADES){
-        const { data, error } = await supa
-          .from(SCHEMA.attendanceTable(grade))
-          .select("*")
-          .or(`${col.studentPhone}.eq.${raw},${col.parentPhone}.eq.${raw},${col.qrCode}.eq.${raw}`);
-        if(error) continue;
-        (data || []).forEach(row => matches.push({ grade, row }));
-      }
+      // بحث آمن من السيرفر: بيرجّع بيانات الطالب المطابق بس (مش جداول كل الطلاب)
+      const { data, error } = await supa.rpc("fn_parent_lookup", { p_query: raw });
+      if(error) throw error;
+      const matches = (Array.isArray(data) ? data : []).map(m => ({ grade: m.grade, row: m.row, pre: m }));
 
       if(!matches.length){ setState("empty"); return; }
 
       if(matches.length === 1){
-        await openStudentReport(matches[0].grade, matches[0].row);
+        await openStudentReport(matches[0].grade, matches[0].row, matches[0].pre);
       } else {
         renderPicker(matches);
         setState("picker");
@@ -638,7 +631,7 @@
     el.innerHTML = matches.map((m,i) => `
       <div class="picker-item" onclick="pickMatch(${i})">
         <div>
-          <div class="pname">${m.row[col.fullName] || "—"}</div>
+          <div class="pname">${String(m.row[col.fullName] || "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}</div>
           <div class="pgrade">${tGrade(m.grade)}</div>
         </div>
         <div class="arrow">${currentLang === 'ar' ? '←' : '→'}</div>
@@ -648,18 +641,15 @@
   }
   async function pickMatch(i){
     const m = window.__pickerMatches[i];
-    await openStudentReport(m.grade, m.row);
+    await openStudentReport(m.grade, m.row, m.pre);
   }
 
-  async function openStudentReport(grade, attRow){
+  async function openStudentReport(grade, attRow, pre){
     setState("loading");
     const col = SCHEMA.col;
 
     try{
-
-      const { data: payData } = await supa
-        .from(SCHEMA.paymentsTable(grade)).select("*").eq(col.qrCode, attRow[col.qrCode]).limit(1);
-      const pay = (payData && payData[0]) || {};
+      const pay = (pre && pre.pay) || {};
 
       currentStudent = {
         grade,
@@ -677,9 +667,13 @@
         lastPaymentDate: pay[col.lastPaymentDate] ?? ""
       };
 
-      currentExamRows = await fetchStudentExamScores(grade, attRow[col.qrCode]);
-
-      currentPaymentHistory = await fetchPaymentHistory(attRow[col.qrCode]);
+      currentExamRows = ((pre && pre.exams) || []).map(e => ({
+        name: e.name, maxScore: Number(e.maxScore) || 100,
+        score: (e.score === null || e.score === undefined) ? null : Number(e.score)
+      }));
+      currentPaymentHistory = ((pre && pre.history) || []).map(r => ({
+        month: Number(r.month), year: Number(r.year), amountPaid: Number(r.amountPaid || 0)
+      }));
 
       renderReport();
       setState("report");

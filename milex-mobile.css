@@ -45,7 +45,9 @@ table{max-width:100%}
   table.t,table.no-scroll{display:table;white-space:normal}
 
   /* الجرافات والصور */
-  canvas{max-width:100%!important;height:auto!important}
+  /* Chart.js بيحسب الارتفاع بنفسه — height:auto كان بيبوّظ الرسومات اللي جوه صندوق بارتفاع ثابت */
+  canvas{max-width:100%!important}
+  img,video{height:auto}
 
   /* المودالز: بتتفتح كـ bottom sheet وبتحترم الـ safe area */
   .overlay,.modal-overlay,.modal-backdrop{padding:0!important;align-items:flex-end!important}
@@ -93,7 +95,12 @@ table{max-width:100%}
   .filters,.filter-row,.toolbar,.controls{display:flex;flex-wrap:wrap;gap:10px}
   .filters>*,.filter-row>*,.toolbar>*{flex:1 1 100%;min-width:0}
   .row>select,.row>input:not([type=checkbox]):not([type=radio]){flex:1 1 100%;min-width:0;width:100%}
-  .grow{flex:1 1 100%!important;min-width:100%!important}
+  .row{flex-wrap:wrap}
+  .row>.grow{flex:1 1 100%!important;min-width:100%!important}
+  /* صفوف القوايم (اسم + زرار): الاسم ياخد الباقي والزرار يفضل جنبه */
+  .prow{flex-wrap:nowrap}
+  .prow>.grow{flex:1 1 auto!important;min-width:0!important}
+  .prow>.btn,.prow>button{flex:0 0 auto;white-space:nowrap}
 
   /* القائمة العلوية في milex.html */
   .nav a,.nav-links a,header nav a{display:inline-flex;align-items:center;min-height:44px;padding-left:10px;padding-right:10px}
@@ -104,3 +111,20 @@ table{max-width:100%}
 }
 
 @media (max-width:520px){.grid2{grid-template-columns:1fr!important}}
+
+/* ===== قراءة أوضح على الموبايل: مفيش نص أصغر من 12px، وروابط التليفون/واتساب أسهل في الضغط ===== */
+@media (max-width:768px){
+  .grade-chip,.chip,.rank,.tag,.tab-count,.fx-count,.fx-label,
+  .kpi-label,.kpi-sub,.brand-eyebrow,.tab-group-label,.hist-table-note,.nr-note{font-size:12px!important}
+  th{font-size:12px!important}
+  .phone-link,.wa-btn{font-size:12.5px!important;padding:7px 11px!important;min-height:34px;display:inline-flex!important;align-items:center}
+  .unpaid-link{min-height:36px;padding:8px 12px!important}
+  .list-actions{flex-wrap:wrap;gap:8px}
+}
+@media (max-width:880px){ .journey{margin-inline-start:16px;padding-inline-start:40px} .journey-pin{inset-inline-start:-54px} }
+/* اللوجو جنب العنوان في الشاشات الصغيرة كان بياخد نص العرض ويخنق العنوان */
+@media (max-width:480px){
+  .brand-mark{height:32px!important;max-width:38%;flex-shrink:1!important}
+  .brand-mark img{max-height:32px}
+  .brand>div:not(.brand-mark){flex:1 1 auto;min-width:0}
+}
