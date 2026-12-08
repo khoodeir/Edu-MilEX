@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Milo preview (not for the site)</title>
+<style>body{margin:0;font-family:Cairo,system-ui,sans-serif;background:#EEF2F8;color:#101B33}main{max-width:900px;margin:40px auto;padding:0 20px}h1{font-size:26px}.card{background:#fff;border-radius:14px;padding:18px;margin:12px 0;box-shadow:0 4px 14px rgba(0,0,0,.06)}</style>
+<script>
+  // Demo stubs: fake teacher session + mocked copilot replies (preview only)
+  localStorage.setItem("sb-evbjulsahncllewwvlxp-auth-token", JSON.stringify({access_token:"demo",user:{id:"u1",last_sign_in_at:String(Date.now()),user_metadata:{full_name:"أحمد علي"}}}));
+  window.MILEX = { teacherOk:()=>true, actor:()=>({role:"teacher"}) };
+  const R = [
+    {reply:"| الطالب | المجموعة | الغياب |\n|---|---|---|\n| محمد | أ | 3 |\n| سارة | ب | 4 |\n| علي | أ | 3 |\n| منى | ج | 5 |\n| يوسف | ب | 3 |\n| هنا | أ | 4 |"},
+    {reply:"للأسف مش شايف بيانات مدفوعات للشهر ده دلوقتي."},
+    {reply:"تمام يا أستاذ، اقترح تعديل موبايل الطالب:", proposals:[{title:"تعديل بيانات محمد",name:"update_student",args:{},lines:[{field:"student_phone",from:"0100",to:"0111"}]}]},
+    {reply:"تقصد أنهي مجموعة يا أستاذ؟"}
+  ]; let k=0;
+  const of = window.fetch;
+  window.fetch = async (u,o)=>{ if(String(u).includes("milex-copilot")){ await new Promise(r=>setTimeout(r,1600)); const b=JSON.parse(o.body); const d=b.confirm?{message:"تم ✓ اتحفظ التعديل."}:R[(k++)%R.length]; return new Response(JSON.stringify(d),{status:200,headers:{"Content-Type":"application/json"}}); } return of(u,o); };
+</script>
+</head><body><main><h1>صفحة تجريبية للمدرس</h1><div class="card">Milo تحت على اليمين. افتح الشات وجرب الأزرار السريعة.</div><div class="card">الردود هنا وهمية للمعاينة فقط.</div></main>
+<script src="milex-copilot.js"></script></body></html>
