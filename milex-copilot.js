@@ -172,10 +172,7 @@
     -webkit-tap-highlight-color:transparent;animation:nrRise 1s .15s var(--spring) both;transition:transform .2s var(--spring)}
   .nr-fab:active{transform:scale(.95)}
   .nr-fab:focus-visible{outline:3px solid var(--c-lime);outline-offset:4px;border-radius:16px}
-  .nr-dot{position:absolute;right:6px;top:8px;width:15px;height:15px;border-radius:50%;background:var(--c-lime);border:3px solid #fff;z-index:2;
-    box-shadow:0 0 0 0 rgba(168,212,0,.7);animation:nrDotPulse 2.2s infinite}
   @keyframes nrRise{from{opacity:0;transform:translateY(46px) scale(.9)}to{opacity:1;transform:none}}
-  @keyframes nrDotPulse{0%{box-shadow:0 0 0 0 rgba(168,212,0,.7)}70%,100%{box-shadow:0 0 0 9px rgba(168,212,0,0)}}
   @keyframes nrPop{0%{opacity:0;transform:translateY(10px) scale(.96)}100%{opacity:1;transform:none}}
   @keyframes nrInR{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
   @keyframes nrInL{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
@@ -326,13 +323,13 @@
   @media (prefers-reduced-motion:reduce){.nr-splash *,.nr-splash::before,.nr-splash::after{animation-duration:.01s!important;animation-delay:0s!important}}
 
   @media (max-width:560px){
-    .nr-dock{right:8px;bottom:8px}.nr-fab{width:72px;height:94px}.nr-dot{right:2px;top:4px;width:13px;height:13px}
+    .nr-dock{right:8px;bottom:8px}.nr-fab{width:72px;height:94px}
     .nr-bubble{max-width:calc(100vw - 110px);font-size:12.5px;margin-bottom:40px}
     .nr-panel{width:100vw}.nr-quick{grid-template-columns:1fr 1fr}
   }
   @media print{#mxc{display:none!important}}
   @media (prefers-reduced-motion:reduce){
-    #mxc .mai-float,#mxc .mai-sway,#mxc .mai-fig-breathe,#mxc .mai-shadow,#mxc .mai-fig,#mxc .nr-dot{animation:none!important}
+    #mxc .mai-float,#mxc .mai-sway,#mxc .mai-fig-breathe,#mxc .mai-shadow,#mxc .mai-fig{animation:none!important}
     #mxc .nr-fab,#mxc .nr-msg,#mxc .nr-quick{animation:none!important}
   }
   `;
@@ -418,7 +415,7 @@
     root.id = "mxc"; root.setAttribute("dir","rtl");
     root.innerHTML =
       '<div class="nr-dock" id="nrDock">' +
-        '<button type="button" class="nr-fab" id="nrFab" aria-label="افتح المحادثة مع ' + BOT.name + '">' + figHTML() + '<span class="nr-dot"></span></button>' +
+        '<button type="button" class="nr-fab" id="nrFab" aria-label="افتح المحادثة مع ' + BOT.name + '">' + figHTML() + '</button>' +
         '<div class="nr-bubble" id="nrBubble" hidden></div>' +
       '</div>' +
       '<div class="nr-stand" id="nrStand">' + figHTML() + '</div>' +
